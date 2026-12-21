@@ -1,0 +1,72 @@
+{
+  "name": "Polymarket vs Kalshi Prediction Markets Arbitrage Alerts (Apify)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Polymarket, Kalshi & Manifold Arbitrage Monitor\n\n### Setup (2 minutes)\n1. Get your free Apify API token at https://console.apify.com/account/integrations\n2. In the **Fetch Prediction Markets (Apify)** node, replace `YOUR_APIFY_TOKEN` with your token (or use Header Auth).\n3. Connect your Slack, Telegram, or Email node after **Filter Arbitrage Signals**.\n\nActor page: https://apify.com/eduardofcp/prediction-markets-intel",
+        "height": 260,
+        "width": 440
+      },
+      "id": "sticky-setup-1",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 120]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "trigger-1",
+      "name": "Every 6 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 420]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/eduardofcp~prediction-markets-intel/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"platforms\": [\"polymarket\", \"kalshi\", \"manifold\"],\n  \"query\": \"\",\n  \"maxMarketsPerPlatform\": 50,\n  \"onlyLiquid\": true,\n  \"detectArbitrage\": true,\n  \"minDivergencePct\": 5.0\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-apify-1",
+      "name": "Fetch Prediction Markets (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 420]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map(i => i.json);\nconst signals = items.filter(x => x.record_type === 'divergence_signal');\nif (!signals.length) {\n  return [{ json: { alert: false, message: 'No cross-platform divergences >= 5% detected.', markets_checked: items.length } }];\n}\nreturn signals.map(s => ({\n  json: {\n    alert: true,\n    pair: s.platform,\n    title: s.title,\n    spread_pct: s.spread_pct,\n    buy_yes_prob: s.yes_probability,\n    sell_yes_prob: s.counterpart_yes_probability,\n    buy_yes_url: s.buy_yes_url,\n    sell_yes_url: s.sell_yes_url,\n    summary: `[ARBITRAGE ${s.spread_pct}%] ${s.title} | Buy YES (${s.buy_yes_platform}): ${s.yes_probability} vs Sell YES (${s.sell_yes_platform}): ${s.counterpart_yes_probability}`\n  }\n}));"
+      },
+      "id": "code-filter-1",
+      "name": "Filter Arbitrage Signals",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 420]
+    }
+  ],
+  "connections": {
+    "Every 6 Hours": {
+      "main": [[{ "node": "Fetch Prediction Markets (Apify)", "type": "main", "index": 0 }]]
+    },
+    "Fetch Prediction Markets (Apify)": {
+      "main": [[{ "node": "Filter Arbitrage Signals", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": [{ "name": "prediction-markets" }, { "name": "apify" }, { "name": "finance" }]
+}

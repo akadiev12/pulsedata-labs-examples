@@ -1,0 +1,67 @@
+{
+  "name": "ANVISA Brazil Medicines Registry & CMED Maximum Price (PMC) Monitor",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## ANVISA Brazil Medicines & Official CMED Price Monitor\n\n### Setup (2 minutes)\n1. Get your Apify API token at https://console.apify.com/account/integrations\n2. Replace `YOUR_APIFY_TOKEN` in **Query ANVISA + CMED (Apify)**.\n3. Set `activeIngredient` (e.g., `semaglutida`, `dipirona`, `losartana`) or `companyOrCnpj`, then connect Google Sheets, Postgres, or Email.\n\nActor page: https://apify.com/eduardofcp/anvisa-brazil-medicines-api",
+        "height": 260,
+        "width": 440
+      },
+      "id": "sticky-setup-3",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 120]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "weeks", "weeksInterval": 1 }]
+        }
+      },
+      "id": "trigger-3",
+      "name": "Weekly Compliance Sync",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 420]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/eduardofcp~anvisa-brazil-medicines-api/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"activeIngredient\": \"semaglutida\",\n  \"statusFilter\": \"active\",\n  \"includeCmedPrices\": true,\n  \"maxPresentationsPerDrug\": 10,\n  \"maxResults\": 50\n}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "id": "http-apify-3",
+      "name": "Query ANVISA + CMED (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 420]
+    },
+    {
+      "parameters": {
+        "jsCode": "const drugs = $input.all().map(i => i.json);\nreturn drugs.map(d => ({\n  json: {\n    registro_ms: d.registration_number,\n    produto: d.product_name,\n    principio_ativo: d.active_ingredient,\n    categoria: d.regulatory_category,\n    empresa: d.company_name,\n    cnpj: d.company_cnpj,\n    min_pf_brl: d.cmed_min_pf_brl,\n    min_pmc_20_brl: d.cmed_min_pmc_20_brl,\n    max_pmc_20_brl: d.cmed_max_pmc_20_brl,\n    skus_cmed: d.cmed_presentations_count,\n    tarja: d.cmed_tarja,\n    vencimento: d.expiration_month\n  }\n}));"
+      },
+      "id": "code-format-3",
+      "name": "Normalize Pharma Rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 420]
+    }
+  ],
+  "connections": {
+    "Weekly Compliance Sync": {
+      "main": [[{ "node": "Query ANVISA + CMED (Apify)", "type": "main", "index": 0 }]]
+    },
+    "Query ANVISA + CMED (Apify)": {
+      "main": [[{ "node": "Normalize Pharma Rows", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": [{ "name": "anvisa" }, { "name": "pharma" }, { "name": "brazil" }, { "name": "apify" }]
+}
