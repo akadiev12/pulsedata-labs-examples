@@ -1,6 +1,6 @@
 # PulseData Labs — Production Data APIs, Python Examples & n8n Automation Templates
 
-[![Apify Store](https://img.shields.io/badge/Apify%20Store-4%20Live%20Actors-00B388?logo=apify)](https://apify.com/eduardofcp)
+[![Apify Store](https://img.shields.io/badge/Apify%20Store-5%20Live%20Actors-00B388?logo=apify)](https://apify.com/eduardofcp)
 [![RapidAPI Hub](https://img.shields.io/badge/RapidAPI-3%20Public%20APIs-0055DA)](https://rapidapi.com/EduardoFelipe-g0CRh3lFm/api/prediction-markets-intelligence-api)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -18,6 +18,7 @@ All actors run on official/public JSON & CSV endpoints (no brittle headless brow
 | **Live Sports Scores & Odds** | [`sports-scores-odds-api`](https://apify.com/eduardofcp/sports-scores-odds-api) | [Today's NBA/NFL/Soccer Odds](https://apify.com/eduardofcp/sports-scores-odds-api/examples/today-s-nba-nfl-soccer-draftkings-odds) | [Live Sports & DraftKings API](https://rapidapi.com/EduardoFelipe-g0CRh3lFm/api/live-sports-scores-draftkings-odds-api) | 13 global leagues (NBA, NFL, NHL, MLB, EPL, UCL, Brasileirão, UFC) + DraftKings moneyline/spread/totals, implied probability & bookmaker vig |
 | **US Federal Grants & Contracts** | [`us-gov-grants-contracts-api`](https://apify.com/eduardofcp/us-gov-grants-contracts-api) | [US Federal AI Grants Monitor](https://apify.com/eduardofcp/us-gov-grants-contracts-api/examples/us-federal-ai-grants-contracts-monitor) | [US Federal Grants & Contracts API](https://rapidapi.com/EduardoFelipe-g0CRh3lFm/api/us-federal-grants-contracts-api) | Unified Grants.gov open opportunities (RFPs, deadlines, CFDA) + USAspending.gov federal contract awards in USD |
 | **ANVISA Brazil Medicines + CMED Prices** | [`anvisa-brazil-medicines-api`](https://apify.com/eduardofcp/anvisa-brazil-medicines-api) | [ANVISA + CMED Lookup (Dipirona)](https://apify.com/eduardofcp/anvisa-brazil-medicines-api/examples/anvisa-cmed-prices-lookup-dipirona-generics) | *(Apify Store exclusive)* | Official ANVISA drug registry joined with official CMED maximum prices (PF / PMC 0%/18%/20%), EAN/GTIN barcodes, GGREM, Tarja, CAP & CNPJ |
+| **SEC Form D Funding & Insider Trading** | [`sec-form-d-insider-leads-api`](https://apify.com/eduardofcp/sec-form-d-insider-leads-api) | [SEC Form D & Insider Monitor](https://apify.com/eduardofcp/sec-form-d-insider-leads-api) | *(Apify Store exclusive)* | Official SEC EDGAR XML parser for Form D startup/VC raises (USD raised, executives, phones) & Form 4 insider buys/sells (tickers, C-suite USD volume) |
 
 ---
 
@@ -43,6 +44,7 @@ python examples/prediction_markets_arbitrage.py
 python examples/sports_odds_value_scanner.py
 python examples/anvisa_cmed_price_lookup.py
 python examples/us_gov_grants_tracker.py
+python examples/sec_form_d_insider_leads.py
 ```
 
 ---
@@ -65,7 +67,7 @@ All 4 actors expose strict `input_schema.json`, `dataset_schema.json`, `key_valu
 {
   "mcpServers": {
     "apify": {
-      "url": "https://mcp.apify.com/?actors=eduardofcp/prediction-markets-intel,eduardofcp/sports-scores-odds-api,eduardofcp/anvisa-brazil-medicines-api,eduardofcp/us-gov-grants-contracts-api"
+      "url": "https://mcp.apify.com/?actors=eduardofcp/prediction-markets-intel,eduardofcp/sports-scores-odds-api,eduardofcp/anvisa-brazil-medicines-api,eduardofcp/us-gov-grants-contracts-api,eduardofcp/sec-form-d-insider-leads-api"
     }
   }
 }
