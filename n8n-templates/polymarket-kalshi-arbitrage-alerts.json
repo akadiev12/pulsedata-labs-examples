@@ -1,17 +1,69 @@
 {
-  "name": "Polymarket vs Kalshi Prediction Markets Arbitrage Alerts (Apify)",
+  "name": "Polymarket vs Kalshi Arbitrage Alerts with AI Risk Analysis & Deduplication (Apify)",
   "nodes": [
     {
       "parameters": {
-        "content": "## Polymarket, Kalshi & Manifold Arbitrage Monitor\n\n### Setup (2 minutes)\n1. Get your free Apify API token at https://console.apify.com/account/integrations\n2. In the **Fetch Prediction Markets (Apify)** node, replace `YOUR_APIFY_TOKEN` with your token (or use Header Auth).\n3. Connect your Slack, Telegram, or Email node after **Filter Arbitrage Signals**.\n\nActor page: https://apify.com/eduardofcp/prediction-markets-intel",
-        "height": 260,
-        "width": 440
+        "content": "## Polymarket, Kalshi & Manifold Arbitrage Monitor (with AI Risk Filter)\n\n### What this workflow does\n1. Runs on a schedule every 4 hours and queries **Polymarket**, **Kalshi**, and **Manifold Markets** simultaneously via the **PulseData Labs Prediction Markets Intel** Apify Actor.\n2. Filters cross-platform probability divergences meeting your spread & liquidity thresholds.\n3. **Deduplicates** against a Google Sheet (`Alerts_History`) so you are never alerted twice for the same opportunity.\n4. Uses **OpenAI** to inspect both market titles for hidden resolution-criteria mismatch risk and classify conviction (`HIGH` / `MEDIUM` / `LOW`).\n5. Logs every evaluated signal to Google Sheets and sends instant **Telegram** + **Slack** alerts for high/medium-conviction opportunities.\n\n### Quick Setup (3 minutes)\n1. Create a **Header Auth** credential in n8n (`Name: Authorization`, `Value: Bearer YOUR_APIFY_TOKEN`) using your free token from `https://console.apify.com/account/integrations`.\n2. Create a Google Sheet with two tabs:\n   - `Alerts_History` (columns: `timestamp`, `signal_key`, `pair`, `title`, `spread_pct`, `buy_yes_prob`, `sell_yes_prob`, `liquidity`, `conviction`, `ai_risk_note`, `buy_yes_url`, `sell_yes_url`)\n   - `Run_Log` (columns: `timestamp`, `markets_checked`, `divergences_found`, `status`)\n3. Connect your **OpenAI**, **Google Sheets**, and **Telegram / Slack** credentials.\n4. Adjust thresholds in **Set Scan Parameters** and activate the workflow.\n\nActor documentation: https://apify.com/eduardofcp/prediction-markets-intel",
+        "height": 460,
+        "width": 520,
+        "color": 4
       },
-      "id": "sticky-setup-1",
-      "name": "Setup Instructions",
+      "id": "sticky-overview",
+      "name": "Overview & Setup",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [180, 120]
+      "position": [
+        -220,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Step 1: Scheduled Ingestion\nConfigure scan frequency, platforms, minimum probability spread (%), and minimum liquidity in **Set Scan Parameters** before querying Apify.",
+        "height": 140,
+        "width": 560,
+        "color": 5
+      },
+      "id": "sticky-step1",
+      "name": "Step 1 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        340,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Step 2: Filtering & Deduplication\nSeparates raw market snapshots from cross-platform divergences, logs heartbeats when quiet, and checks Google Sheets so previously alerted pairs are skipped.",
+        "height": 140,
+        "width": 660,
+        "color": 6
+      },
+      "id": "sticky-step2",
+      "name": "Step 2 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        940,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Step 3: AI Resolution-Risk Scoring & Alerts\nCross-platform spreads often hide subtle wording differences. The LLM audits both titles, assigns a conviction tier, logs the audit trail, and routes actionable trades to Telegram and Slack.",
+        "height": 140,
+        "width": 720,
+        "color": 3
+      },
+      "id": "sticky-step3",
+      "name": "Step 3 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1640,
+        140
+      ]
     },
     {
       "parameters": {
@@ -19,54 +71,511 @@
           "interval": [
             {
               "field": "hours",
-              "hoursInterval": 6
+              "hoursInterval": 4
             }
           ]
         }
       },
-      "id": "trigger-1",
-      "name": "Every 6 Hours",
+      "id": "trigger-schedule",
+      "name": "Every 4 Hours",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [220, 420]
+      "position": [
+        360,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-platforms",
+              "name": "platforms",
+              "value": "={{ [\"polymarket\", \"kalshi\", \"manifold\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "cfg-query",
+              "name": "query",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "cfg-max",
+              "name": "maxMarketsPerPlatform",
+              "value": 60,
+              "type": "number"
+            },
+            {
+              "id": "cfg-min-div",
+              "name": "minDivergencePct",
+              "value": 5,
+              "type": "number"
+            },
+            {
+              "id": "cfg-min-liq",
+              "name": "minLiquidityUsd",
+              "value": 500,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-config",
+      "name": "Set Scan Parameters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        580,
+        340
+      ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.apify.com/v2/acts/eduardofcp~prediction-markets-intel/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN",
+        "url": "https://api.apify.com/v2/acts/eduardofcp~prediction-markets-intel/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\n  \"platforms\": [\"polymarket\", \"kalshi\", \"manifold\"],\n  \"query\": \"\",\n  \"maxMarketsPerPlatform\": 50,\n  \"onlyLiquid\": true,\n  \"detectArbitrage\": true,\n  \"minDivergencePct\": 5.0\n}",
+        "jsonBody": "={\n  \"platforms\": {{ JSON.stringify($json.platforms) }},\n  \"query\": {{ JSON.stringify($json.query) }},\n  \"maxMarketsPerPlatform\": {{ $json.maxMarketsPerPlatform }},\n  \"onlyLiquid\": true,\n  \"detectArbitrage\": true,\n  \"minDivergencePct\": {{ $json.minDivergencePct }}\n}",
         "options": {
-          "timeout": 60000
+          "timeout": 90000
         }
       },
-      "id": "http-apify-1",
+      "id": "http-apify-fetch",
       "name": "Fetch Prediction Markets (Apify)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [460, 420]
+      "position": [
+        800,
+        340
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
     },
     {
       "parameters": {
-        "jsCode": "const items = $input.all().map(i => i.json);\nconst signals = items.filter(x => x.record_type === 'divergence_signal');\nif (!signals.length) {\n  return [{ json: { alert: false, message: 'No cross-platform divergences >= 5% detected.', markets_checked: items.length } }];\n}\nreturn signals.map(s => ({\n  json: {\n    alert: true,\n    pair: s.platform,\n    title: s.title,\n    spread_pct: s.spread_pct,\n    buy_yes_prob: s.yes_probability,\n    sell_yes_prob: s.counterpart_yes_probability,\n    buy_yes_url: s.buy_yes_url,\n    sell_yes_url: s.sell_yes_url,\n    summary: `[ARBITRAGE ${s.spread_pct}%] ${s.title} | Buy YES (${s.buy_yes_platform}): ${s.yes_probability} vs Sell YES (${s.sell_yes_platform}): ${s.counterpart_yes_probability}`\n  }\n}));"
+        "jsCode": "const cfg = $('Set Scan Parameters').first().json;\nconst minSpread = Number(cfg.minDivergencePct || 5);\nconst minLiq = Number(cfg.minLiquidityUsd || 0);\nconst rawItems = $input.all().map((item) => item.json);\n\nconst marketsCount = rawItems.filter((r) => r.record_type === 'market').length;\nconst divergences = rawItems.filter((r) => r.record_type === 'divergence_signal');\nconst nowIso = new Date().toISOString();\n\nconst qualified = divergences\n  .filter((d) => Number(d.spread_pct || 0) >= minSpread && Number(d.liquidity || 0) >= minLiq)\n  .map((d) => {\n    const keyBase = `${d.buy_yes_platform}|${d.sell_yes_platform}|${String(d.title || '').toLowerCase().slice(0, 90)}`;\n    const signalKey = keyBase.replace(/[^a-z0-9|]+/g, '_');\n    const buyProb = Number(d.yes_probability || 0);\n    const sellProb = Number(d.counterpart_yes_probability || 0);\n    const grossEdgePct = Number(d.spread_pct || 0);\n    return {\n      json: {\n        has_signal: true,\n        timestamp: nowIso,\n        signal_key: signalKey,\n        pair: d.platform,\n        title: d.title,\n        spread_pct: grossEdgePct,\n        buy_yes_platform: d.buy_yes_platform,\n        buy_yes_prob: buyProb,\n        buy_yes_url: d.buy_yes_url,\n        sell_yes_platform: d.sell_yes_platform,\n        sell_yes_prob: sellProb,\n        sell_yes_url: d.sell_yes_url,\n        similarity_score: d.similarity_score,\n        volume_24h: d.volume_24h,\n        liquidity: d.liquidity,\n        close_time: d.close_time || '',\n        markets_checked: marketsCount,\n        divergences_found: divergences.length,\n      },\n    };\n  });\n\nif (!qualified.length) {\n  return [\n    {\n      json: {\n        has_signal: false,\n        timestamp: nowIso,\n        markets_checked: marketsCount,\n        divergences_found: divergences.length,\n        status: 'quiet_no_qualified_divergence',\n      },\n    },\n  ];\n}\n\nreturn qualified;"
       },
-      "id": "code-filter-1",
-      "name": "Filter Arbitrage Signals",
+      "id": "code-normalize-filter",
+      "name": "Filter & Score Divergences",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [720, 420]
+      "position": [
+        1020,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-has-signal",
+              "leftValue": "={{ $json.has_signal }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-has-signal",
+      "name": "Qualified Divergences Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1240,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Run_Log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp": "={{ $json.timestamp }}",
+            "markets_checked": "={{ $json.markets_checked }}",
+            "divergences_found": "={{ $json.divergences_found }}",
+            "status": "={{ $json.status }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "sheets-heartbeat",
+      "name": "Log Quiet Heartbeat",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1480,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Alerts_History",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "sheets-read-history",
+      "name": "Read Previous Alert Keys",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1460,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const candidates = $('Qualified Divergences Found?').all().map((i) => i.json).filter((x) => x.has_signal);\nconst historyRows = $input.all().map((i) => i.json);\nconst seenKeys = new Set(historyRows.map((r) => String(r.signal_key || '').trim()).filter(Boolean));\n\nconst unseen = candidates.filter((c) => !seenKeys.has(c.signal_key));\nif (!unseen.length) {\n  return [];\n}\nreturn unseen.map((u) => ({ json: u }));"
+      },
+      "id": "code-dedupe",
+      "name": "Deduplicate Against Sheet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "text",
+        "operation": "message",
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a quantitative prediction-market risk analyst. Evaluate this cross-platform divergence for genuine arbitrage vs resolution-criteria mismatch.\n\nPair: {{ $json.pair }}\nTitles: {{ $json.title }}\nBuy YES on {{ $json.buy_yes_platform }} at {{ ($json.buy_yes_prob * 100).toFixed(1) }}%\nSell YES on {{ $json.sell_yes_platform }} at {{ ($json.sell_yes_prob * 100).toFixed(1) }}%\nSpread: {{ $json.spread_pct }}%\nLiquidity: {{ $json.liquidity }}\n24h Volume: {{ $json.volume_24h }}\n\nReturn strict JSON with keys: conviction (\"HIGH\" | \"MEDIUM\" | \"LOW\"), resolution_mismatch_risk (\"LOW\" | \"MEDIUM\" | \"HIGH\"), rationale (max 2 sentences)."
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {}
+      },
+      "id": "openai-risk-analyst",
+      "name": "AI Arbitrage Risk Analyst",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        1900,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst originals = $('Deduplicate Against Sheet').all();\n\nreturn items.map((item, idx) => {\n  const orig = (originals[idx] && originals[idx].json) || {};\n  let parsed = item.json;\n  if (item.json && item.json.message && item.json.message.content) {\n    try {\n      parsed = typeof item.json.message.content === 'string'\n        ? JSON.parse(item.json.message.content)\n        : item.json.message.content;\n    } catch {\n      parsed = { conviction: 'MEDIUM', resolution_mismatch_risk: 'UNKNOWN', rationale: String(item.json.message.content) };\n    }\n  }\n  const conviction = String(parsed.conviction || 'MEDIUM').toUpperCase();\n  const risk = String(parsed.resolution_mismatch_risk || 'MEDIUM').toUpperCase();\n  const rationale = String(parsed.rationale || 'Review market resolution rules before trading.');\n  const alertMessage =\n    `[${conviction} CONVICTION | ${orig.spread_pct}% SPREAD]\\n` +\n    `${orig.title}\\n\\n` +\n    `- Buy YES (${orig.buy_yes_platform}): ${(Number(orig.buy_yes_prob || 0) * 100).toFixed(1)}% -> ${orig.buy_yes_url}\\n` +\n    `- Sell YES (${orig.sell_yes_platform}): ${(Number(orig.sell_yes_prob || 0) * 100).toFixed(1)}% -> ${orig.sell_yes_url}\\n` +\n    `- Liquidity: ${orig.liquidity} | Mismatch Risk: ${risk}\\n` +\n    `- Analyst Note: ${rationale}`;\n\n  return {\n    json: {\n      ...orig,\n      conviction,\n      resolution_mismatch_risk: risk,\n      ai_risk_note: rationale,\n      alert_message: alertMessage,\n    },\n  };\n});"
+      },
+      "id": "code-format-alert",
+      "name": "Format Alert & Audit Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2120,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Alerts_History",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp": "={{ $json.timestamp }}",
+            "signal_key": "={{ $json.signal_key }}",
+            "pair": "={{ $json.pair }}",
+            "title": "={{ $json.title }}",
+            "spread_pct": "={{ $json.spread_pct }}",
+            "buy_yes_prob": "={{ $json.buy_yes_prob }}",
+            "sell_yes_prob": "={{ $json.sell_yes_prob }}",
+            "liquidity": "={{ $json.liquidity }}",
+            "conviction": "={{ $json.conviction }}",
+            "ai_risk_note": "={{ $json.ai_risk_note }}",
+            "buy_yes_url": "={{ $json.buy_yes_url }}",
+            "sell_yes_url": "={{ $json.sell_yes_url }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "sheets-log-alert",
+      "name": "Log Alert to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2340,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-not-low",
+              "leftValue": "={{ $json.conviction }}",
+              "rightValue": "LOW",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-actionable-conviction",
+      "name": "High or Medium Conviction?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2560,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.alert_message }}",
+        "additionalFields": {
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "telegram-notify",
+      "name": "Send Telegram Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2800,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_SLACK_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "={{ $json.alert_message }}",
+        "otherOptions": {}
+      },
+      "id": "slack-notify",
+      "name": "Send Slack Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2800,
+        380
+      ]
     }
   ],
   "connections": {
-    "Every 6 Hours": {
-      "main": [[{ "node": "Fetch Prediction Markets (Apify)", "type": "main", "index": 0 }]]
+    "Every 4 Hours": {
+      "main": [
+        [
+          {
+            "node": "Set Scan Parameters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Scan Parameters": {
+      "main": [
+        [
+          {
+            "node": "Fetch Prediction Markets (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Fetch Prediction Markets (Apify)": {
-      "main": [[{ "node": "Filter Arbitrage Signals", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Filter & Score Divergences",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter & Score Divergences": {
+      "main": [
+        [
+          {
+            "node": "Qualified Divergences Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qualified Divergences Found?": {
+      "main": [
+        [
+          {
+            "node": "Read Previous Alert Keys",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Quiet Heartbeat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Previous Alert Keys": {
+      "main": [
+        [
+          {
+            "node": "Deduplicate Against Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduplicate Against Sheet": {
+      "main": [
+        [
+          {
+            "node": "AI Arbitrage Risk Analyst",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Arbitrage Risk Analyst": {
+      "main": [
+        [
+          {
+            "node": "Format Alert & Audit Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Alert & Audit Payload": {
+      "main": [
+        [
+          {
+            "node": "Log Alert to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Alert to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "High or Medium Conviction?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "High or Medium Conviction?": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Alert",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Slack Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
     }
   },
   "active": false,
-  "settings": { "executionOrder": "v1" },
-  "tags": [{ "name": "prediction-markets" }, { "name": "apify" }, { "name": "finance" }]
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [
+    {
+      "name": "prediction-markets"
+    },
+    {
+      "name": "apify"
+    },
+    {
+      "name": "finance"
+    },
+    {
+      "name": "ai"
+    }
+  ]
 }
