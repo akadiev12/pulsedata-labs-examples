@@ -2,12 +2,24 @@
 Example: Fetch live SEC EDGAR Form D startup funding leads (USD raised, executives, phone, location)
 and Form 4 insider stock buys/sells (tickers, C-suite roles, USD trade values).
 Actor: https://apify.com/eduardofcp/sec-form-d-insider-leads-api
+RapidAPI: https://rapidapi.com/EduardoFelipe-g0CRh3lFm/api/sec-form-d-startup-funding-insider-trading-api
 """
 import json
 import os
 from urllib.request import Request, urlopen
 
 APIFY_TOKEN = os.getenv("APIFY_TOKEN", "")
+RAPIDAPI_KEY = os.getenv("RAPIDAPI_KEY", "")
+
+
+def fetch_via_rapidapi(form: str = "D", days: int = 7, limit: int = 10) -> dict:
+    url = f"https://sec-form-d-startup-funding-insider-trading-api.p.rapidapi.com/v1/sec-filings?form={form}&days={days}&parse_xml=true&limit={limit}"
+    req = Request(url, headers={
+        "x-rapidapi-key": RAPIDAPI_KEY,
+        "x-rapidapi-host": "sec-form-d-startup-funding-insider-trading-api.p.rapidapi.com",
+    })
+    with urlopen(req, timeout=30) as resp:
+        return json.loads(resp.read().decode("utf-8"))
 
 
 def fetch_sec_leads(form_types: list[str] | None = None, days_back: int = 7, max_per_form: int = 15) -> list[dict]:
