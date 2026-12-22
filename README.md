@@ -61,7 +61,9 @@ Import any JSON file directly into **n8n** (*Workflows -> Import from File*) and
 
 ## Using With AI Agents & MCP (Claude Code, Cursor, Codex, Antigravity)
 
-All 4 actors expose strict `input_schema.json`, `dataset_schema.json`, `key_value_store_schema.json` (`SUMMARY` record), and `output_schema.json`, making them plug-and-play via the official [Apify MCP Server](https://mcp.apify.com):
+All 5 actors expose strict `input_schema.json`, `dataset_schema.json`, `key_value_store_schema.json` (`SUMMARY` record), and `output_schema.json`, and this repository ships a portable **[`SKILL.md`](SKILL.md)** (compatible with Claude Code, Cursor, Codex, and open agent-skill registries) so AI coding agents can invoke every endpoint without hallucinating parameters.
+
+Connect directly via the official [Apify MCP Server](https://mcp.apify.com):
 
 ```json
 {
