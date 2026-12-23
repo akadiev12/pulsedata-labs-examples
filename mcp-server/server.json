@@ -1,5 +1,5 @@
 {
-  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.akadiev12/pulsedata-mcp-server",
   "title": "PulseData Labs — Finance, Prediction Markets, Sports Odds & Gov Data",
   "description": "Zero-proxy MCP server for SEC Form D/4 XMLs, Polymarket/Kalshi, sports odds, US grants & ANVISA.",
