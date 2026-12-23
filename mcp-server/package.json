@@ -41,7 +41,7 @@
   "homepage": "https://apify.com/eduardofcp",
   "repository": {
     "type": "git",
-    "url": "https://github.com/akadiev12/pulsedata-labs-examples.git"
+    "url": "git+https://github.com/akadiev12/pulsedata-labs-examples.git"
   },
   "engines": {
     "node": ">=18.0.0"
