@@ -1,0 +1,29 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
+  "name": "io.github.akadiev12/pulsedata-mcp-server",
+  "description": "Zero-proxy MCP server for SEC EDGAR Form D/Form 4 XML filings, Polymarket/Kalshi/Manifold prediction markets arbitrage, live sports scores & DraftKings odds, US federal grants/contracts, and Brazilian ANVISA/CMED drug prices.",
+  "status": "active",
+  "repository": {
+    "url": "https://github.com/akadiev12/pulsedata-labs-examples",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "packages": [
+    {
+      "registry_type": "npm",
+      "identifier": "pulsedata-mcp-server",
+      "version": "1.0.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environment_variables": [
+        {
+          "name": "APIFY_TOKEN",
+          "description": "Apify API token (free monthly tier available at https://console.apify.com/account/integrations)",
+          "is_required": true,
+          "is_secret": true
+        }
+      ]
+    }
+  ]
+}

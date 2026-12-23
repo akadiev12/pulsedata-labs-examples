@@ -1,0 +1,53 @@
+{
+  "name": "pulsedata-mcp-server",
+  "version": "1.0.0",
+  "mcpName": "io.github.akadiev12/pulsedata-mcp-server",
+  "description": "Zero-proxy Model Context Protocol (MCP) server for SEC EDGAR Form D/Form 4 XML filings, Polymarket/Kalshi/Manifold prediction markets arbitrage, live sports scores & DraftKings odds, US federal grants/contracts, and Brazilian ANVISA/CMED medicine prices.",
+  "type": "module",
+  "main": "src/index.js",
+  "bin": {
+    "pulsedata-mcp-server": "src/index.js"
+  },
+  "files": [
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node test/smoke.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "mcp-server",
+    "apify",
+    "sec-edgar",
+    "form-d",
+    "insider-trading",
+    "polymarket",
+    "kalshi",
+    "prediction-markets",
+    "sports-odds",
+    "draftkings",
+    "grants-gov",
+    "usaspending",
+    "anvisa",
+    "cmed",
+    "ai-agents"
+  ],
+  "author": "PulseData Labs <366332906+akadiev12@users.noreply.github.com>",
+  "license": "MIT",
+  "homepage": "https://apify.com/eduardofcp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/akadiev12/pulsedata-labs-examples.git"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.24.0"
+  }
+}

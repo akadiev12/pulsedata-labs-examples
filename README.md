@@ -2,6 +2,7 @@
 
 [![Apify Store](https://img.shields.io/badge/Apify%20Store-5%20Live%20Actors-00B388?logo=apify)](https://apify.com/eduardofcp)
 [![RapidAPI Hub](https://img.shields.io/badge/RapidAPI-4%20Public%20APIs-0055DA)](https://rapidapi.com/EduardoFelipe-g0CRh3lFm/api/sec-form-d-startup-funding-insider-trading-api)
+[![CI](https://github.com/akadiev12/pulsedata-labs-examples/actions/workflows/ci.yml/badge.svg)](https://github.com/akadiev12/pulsedata-labs-examples/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Ready-to-run **Python scripts**, **1-click Apify Public Tasks**, and **production n8n workflow templates** powered by zero-proxy, API-native data actors from **PulseData Labs**.
@@ -61,7 +62,7 @@ Import any JSON file directly into **n8n** (*Workflows -> Import from File*) and
 
 ## Using With AI Agents & MCP (Claude Code, Cursor, Codex, Antigravity)
 
-All 5 actors expose strict `input_schema.json`, `dataset_schema.json`, `key_value_store_schema.json` (`SUMMARY` record), and `output_schema.json`, and this repository ships a portable **[`SKILL.md`](SKILL.md)** (compatible with Claude Code, Cursor, Codex, and open agent-skill registries) so AI coding agents can invoke every endpoint without hallucinating parameters.
+All 5 actors expose strict `input_schema.json`, `dataset_schema.json`, `key_value_store_schema.json` (`SUMMARY` record), and `output_schema.json`. This repository includes both a portable **[`SKILL.md`](SKILL.md)** and a standalone Node.js STDIO **[`mcp-server/`](mcp-server/README.md)** (`pulsedata-mcp-server`, tested in CI with all 5 read-only tools).
 
 Connect directly via the official [Apify MCP Server](https://mcp.apify.com):
 
